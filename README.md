@@ -22,7 +22,7 @@ same disk sees the same memory — that is the point.
 ```bash
 pip install archil
 export ARCHIL_API_KEY=key-...        # from console.archil.com
-export ARCHIL_REGION=aws-us-east-1
+export ARCHIL_REGION=aws-us-west-2
 python3 agent.py demo
 ```
 
