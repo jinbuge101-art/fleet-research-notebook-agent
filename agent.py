@@ -11,7 +11,7 @@ All state lives on the Archil disk. Kill the process, rerun tomorrow,
 the notebook is still there.
 
 Usage:
-  ARCHIL_API_KEY=key-... ARCHIL_REGION=aws-us-east-1 python3 agent.py demo
+  ARCHIL_API_KEY=key-... ARCHIL_REGION=aws-us-west-2 python3 agent.py demo
   python3 agent.py demo --mock        # offline logic test, no account needed
 """
 import argparse
