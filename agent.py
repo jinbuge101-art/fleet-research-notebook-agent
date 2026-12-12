@@ -85,10 +85,10 @@ def get_disk(mock: bool):
     import archil  # pip install archil
 
     # Reuse the notebook disk across runs; create it on first run.
-    try:
-        return archil.get_disk("dsk-fleet-notebook")
-    except Exception:
-        return archil.create_disk(name="fleet-notebook").disk
+    for d in archil.list_disks():
+        if getattr(d, "name", None) == "fleet-notebook":
+            return d
+    return archil.create_disk(name="fleet-notebook").disk
 
 
 def ingest(disk, notes):
@@ -104,6 +104,9 @@ def ingest(disk, notes):
 
 
 def clean(disk):
+    # Ship the script onto the disk first: serverless exec runs against
+    # the disk contents, not this machine's filesystem.
+    disk.put_object("clean_notes.py", open("clean_notes.py", "rb").read())
     proc = disk.exec("python3 clean_notes.py notebook/notes.jsonl notebook/cleaned.jsonl")
     res = proc.wait() if hasattr(proc, "wait") else proc
     print(f"[clean] exit={res.exit_code}")
@@ -116,9 +119,13 @@ def report(disk, mock: bool):
     else:
         import archil
 
-        sandbox = archil.create_sandbox(name="notebook-report")
+        disk.put_object("make_report.py", open("make_report.py", "rb").read())
+        sandbox = archil.create_sandbox(
+            name="notebook-report",
+            mounts=[archil.SandboxMountSpec(disk=disk.id, path="/mnt/archil")],
+        )
         try:
-            out = sandbox.exec("python3 make_report.py /mnt/archil/notebook/cleaned.jsonl /mnt/archil/notebook/report.md")
+            out = sandbox.exec("python3 /mnt/archil/make_report.py /mnt/archil/notebook/cleaned.jsonl /mnt/archil/notebook/report.md")
             print(f"[report] sandbox exit={out.exit_code}")
         finally:
             sandbox.delete()
